@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Inventario — Conectado a Google Sheets</title>
+  <meta name="description" content="Interfaz gráfica para administrar inventario, stock y precios de venta estimados respaldada en Google Sheets." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23175943'/%3E%3Cpath d='M8 12h16M8 19h16M14 8v16' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand" title="Volver al inicio">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18M3 15h18M9 3v18"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span>Inventario Sheets</span>
+          <span class="brand-sub">App 1 · Catálogo y precios</span>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-sync-status" class="sync-chip" title="Configurar conexión con Google Sheets">
+          <span class="dot"></span>
+          <span>Modo local</span>
+        </button>
+        <button type="button" id="btn-refresh" class="btn btn-secondary btn-sm btn-icon" title="Sincronizar ahora" aria-label="Sincronizar ahora">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+        </button>
+        <a href="ventas.html" class="btn btn-secondary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <path d="M7 12h10"/>
+          </svg>
+          <span class="hide-sm">Ir a Escáner</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="mode-banner" class="notice-banner" style="display:none;">
+      <div>
+        <strong>Modo demostración local:</strong> los cambios se guardan en este navegador y se sincronizan al instante con la app de Escáner. Cuando quieras respaldarlo en tu cuenta de Google, conecta tu hoja de Sheets.
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-accent btn-sm" id="btn-banner-connect">Conectar Google Sheets</button>
+      </div>
+    </div>
+
+    <div class="page-head">
+      <div>
+        <h1>Inventario y precios estimados</h1>
+        <p id="sheet-subtitle">Controla tus productos, existencias y precios de referencia en un solo lugar.</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a id="link-open-sheet" href="#" target="_blank" rel="noopener" class="btn btn-secondary" style="display:none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          Abrir Sheet
+        </a>
+        <button type="button" id="btn-new-product" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Nuevo producto
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Summary -->
+    <section class="kpi-grid" aria-label="Resumen del inventario">
+      <div class="kpi-card">
+        <span class="kpi-label">Unidades en stock</span>
+        <span class="kpi-value" id="kpi-units">0</span>
+        <span class="kpi-sub" id="kpi-skus">0 referencias activas</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Valor estimado</span>
+        <span class="kpi-value primary" id="kpi-value">$0</span>
+        <span class="kpi-sub" id="kpi-cost">Costo total: $0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Stock bajo / agotado</span>
+        <span class="kpi-value accent" id="kpi-low">0</span>
+        <span class="kpi-sub">Por debajo del mínimo</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Ventas registradas</span>
+        <span class="kpi-value" id="kpi-sales">$0</span>
+        <span class="kpi-sub" id="kpi-discounts">Rebajas otorgadas: $0</span>
+      </div>
+    </section>
+
+    <!-- Main View Switcher -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="productos" role="tab" aria-selected="true">
+          Productos
+        </button>
+        <button type="button" class="tab-btn" data-tab="ventas" role="tab" aria-selected="false">
+          Ventas y rebajas
+          <span id="sales-count-badge" class="badge badge-neutral">0</span>
+        </button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="btn-export-csv" class="btn btn-secondary btn-sm">Exportar CSV</button>
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          Importar CSV
+          <input type="file" id="input-import-csv" accept=".csv,text/csv" style="display:none;" />
+        </label>
+        <button type="button" id="btn-open-config" class="btn btn-secondary btn-sm">Configurar Sheets</button>
+      </div>
+    </div>
+
+    <!-- Products View -->
+    <section id="view-productos" class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="search" id="search-products" class="input" placeholder="Buscar por nombre, código o notas..." />
+          </div>
+          <select id="filter-category" class="select select-inline" aria-label="Filtrar por categoría">
+            <option value="">Todas las categorías</option>
+          </select>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.85rem; color:var(--ink-muted); cursor:pointer; user-select:none;">
+            <input type="checkbox" id="filter-low-stock" />
+            Solo stock bajo
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <span id="filtered-count" style="font-size:0.82rem; color:var(--ink-muted);"></span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Código (SKU)</th>
+              <th>Producto</th>
+              <th>Stock</th>
+              <th class="num">Costo</th>
+              <th class="num">Precio estimado</th>
+              <th class="num">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="products-tbody"></tbody>
+        </table>
+      </div>
+      <div id="products-empty" class="empty-state" style="display:none;">
+        <h3>No hay productos para mostrar</h3>
+        <p>Crea tu primer producto o ajusta los filtros de búsqueda.</p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btn-empty-new">Agregar producto</button>
+          <button type="button" class="btn btn-secondary" id="btn-empty-seed">Cargar ejemplos</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sales Log View -->
+    <section id="view-ventas" class="card" style="display:none;">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="search" id="search-sales" class="input" placeholder="Buscar venta, producto, SKU o nota..." />
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <a href="ventas.html" class="btn btn-primary btn-sm">Registrar nueva venta</a>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha / Venta</th>
+              <th>Producto</th>
+              <th class="num">Cant.</th>
+              <th class="num">P. estimado</th>
+              <th class="num">P. final</th>
+              <th class="num">Rebaja</th>
+              <th class="num">Total cobrado</th>
+              <th>Pago</th>
+              <th class="num">Anular</th>
+            </tr>
+          </thead>
+          <tbody id="sales-tbody"></tbody>
+        </table>
+      </div>
+      <div id="sales-empty" class="empty-state" style="display:none;">
+        <h3>Aún no hay ventas registradas</h3>
+        <p>Cuando escanees y vendas productos desde la App 2, aparecerán aquí automáticamente con el detalle de rebajas.</p>
+        <a href="ventas.html" class="btn btn-primary">Abrir Escáner POS</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Crear / Editar Producto -->
+  <div id="modal-product" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-product-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modal-product-title">Nuevo producto</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modal-product" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-product">
+        <div class="modal-body">
+          <input type="hidden" id="prod-id" />
+          <input type="hidden" id="prod-original-sku" />
+          <div class="form-grid">
+            <div class="form-field full">
+              <label for="prod-nombre">Nombre del producto *</label>
+              <input type="text" id="prod-nombre" class="input" required placeholder="Ej. Camiseta algodón negra (M)" />
+            </div>
+            <div class="form-field">
+              <label for="prod-sku">Código / SKU *</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="prod-sku" class="input mono" required placeholder="CAM-NEG-M" />
+                <button type="button" id="btn-gen-sku" class="btn btn-secondary btn-sm" title="Generar código automático">Auto</button>
+              </div>
+              <span class="form-hint">Se usa para el QR y código de barras.</span>
+            </div>
+            <div class="form-field">
+              <label for="prod-categoria">Categoría</label>
+              <input type="text" id="prod-categoria" class="input" list="category-list" placeholder="Ropa, Hogar, General..." />
+              <datalist id="category-list"></datalist>
+            </div>
+            <div class="form-field">
+              <label for="prod-stock">Stock actual</label>
+              <input type="number" id="prod-stock" class="input tabular" min="0" step="1" value="1" required />
+            </div>
+            <div class="form-field">
+              <label for="prod-min">Stock mínimo (alerta)</label>
+              <input type="number" id="prod-min" class="input tabular" min="0" step="1" value="3" />
+            </div>
+            <div class="form-field">
+              <label for="prod-costo">Costo unitario</label>
+              <input type="number" id="prod-costo" class="input tabular" min="0" step="any" value="0" />
+            </div>
+            <div class="form-field">
+              <label for="prod-precio">Precio de venta estimado *</label>
+              <input type="number" id="prod-precio" class="input tabular" min="0" step="any" required placeholder="45000" />
+              <span class="form-hint">Precio base editable al vender (rebajas).</span>
+            </div>
+            <div class="form-field full">
+              <label for="prod-notas">Notas (opcional)</label>
+              <textarea id="prod-notas" class="textarea" rows="2" placeholder="Proveedor, talla, color, ubicación..."></textarea>
+            </div>
+          </div>
+          <div id="prod-margin-preview" style="margin-top:12px; font-size:0.84rem; color:var(--primary); font-weight:600;"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" data-close="modal-product">Cancelar</button>
+          <button type="submit" id="btn-save-product" class="btn btn-primary">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Configurar Google Sheets -->
+  <div id="modal-config" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-config-title">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h2 id="modal-config-title">Conectar con tu Google Sheets</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modal-config" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid" style="margin-bottom:18px;">
+          <div class="form-field full">
+            <label for="cfg-script-url">URL de la aplicación web de Apps Script</label>
+            <input type="url" id="cfg-script-url" class="input mono" placeholder="https://script.google.com/macros/s/.../exec" />
+            <span class="form-hint">Usa la misma URL en la App de Escáner para que ambas lean y escriban la misma hoja.</span>
+          </div>
+          <div class="form-field">
+            <label for="cfg-api-key">Clave API opcional</label>
+            <input type="password" id="cfg-api-key" class="input" placeholder="Solo si pusiste CLAVE_API en Codigo.gs" />
+          </div>
+          <div class="form-field">
+            <label for="cfg-currency">Moneda</label>
+            <select id="cfg-currency" class="select">
+              <option value="COP">COP ($ Peso colombiano)</option>
+              <option value="USD">USD ($ Dólar)</option>
+              <option value="MXN">MXN ($ Peso mexicano)</option>
+              <option value="EUR">EUR (€ Euro)</option>
+              <option value="CLP">CLP ($ Peso chileno)</option>
+              <option value="PEN">PEN (S/ Sol peruano)</option>
+              <option value="ARS">ARS ($ Peso argentino)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cfg-test-result" style="display:none; margin-bottom:16px;" class="notice-banner"></div>
+
+        <details style="border:1px solid var(--border); border-radius:10px; padding:12px 14px; background:var(--surface-alt);">
+          <summary style="cursor:pointer; font-weight:700; font-size:0.9rem;">
+            Cómo conectar tu hoja de Google Sheets en 4 pasos
+          </summary>
+          <ol style="font-size:0.86rem; color:var(--ink-muted); padding-left:18px; margin:10px 0 12px; display:grid; gap:6px;">
+            <li>Crea una hoja nueva en <a href="https://sheets.new" target="_blank" rel="noopener" style="color:var(--primary); font-weight:600; text-decoration:underline;">sheets.new</a> con tu cuenta de Google.</li>
+            <li>En el menú superior ve a <strong>Extensiones → Apps Script</strong>, borra lo que hay y pega el código de <code>backend/Codigo.gs</code>.</li>
+            <li>Pulsa <strong>Implementar → Nueva implementación</strong> → Tipo <strong>Aplicación web</strong> → Ejecutar como <strong>Yo</strong> → Quién tiene acceso: <strong>Cualquier persona</strong>.</li>
+            <li>Copia la URL que termina en <code>/exec</code>, pégala arriba y pulsa <strong>Probar y guardar</strong>. Las pestañas <em>Productos</em>, <em>Ventas</em> y <em>Resumen</em> se crean solas.</li>
+          </ol>
+          <button type="button" id="btn-copy-gs" class="btn btn-secondary btn-sm">Copiar código Codigo.gs</button>
+        </details>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button type="button" id="btn-disconnect-sheets" class="btn btn-danger btn-sm">Usar modo local</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" data-close="modal-config">Cerrar</button>
+          <button type="button" id="btn-save-config" class="btn btn-primary">Probar y guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/inventario.js"></script>
+</body>
+</html>

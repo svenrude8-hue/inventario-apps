@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Inventario y Escáner QR — Google Sheets</title>
+  <meta name="description" content="Dos apps conectadas a tu hoja de Google Sheets: gestión de inventario con precios estimados y escáner móvil QR/barras con rebajas." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23175943'/%3E%3Cpath d='M8 12h16M8 19h16M14 8v16' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18M9 3v18"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span>Inventario + Escáner POS</span>
+          <span class="brand-sub">Respaldado en Google Sheets</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="home-status" class="sync-chip"><span class="dot"></span><span>Modo local</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="launcher-wrap">
+    <section class="launcher-head">
+      <h1>Tu inventario en Google Sheets y ventas con escáner móvil</h1>
+      <p>
+        Dos aplicaciones sincronizadas sobre una misma hoja de cálculo: administra productos y precios estimados en una, y genera/escanea códigos QR o de barras con rebajas en la otra.
+      </p>
+    </section>
+
+    <section class="app-cards">
+      <article class="app-card">
+        <div>
+          <div class="app-icon green">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <path d="M3 9h18M3 15h18M9 3v18"/>
+            </svg>
+          </div>
+          <h2>App 1 · Gestión de Inventario</h2>
+          <p>Interfaz gráfica respaldada en tu hoja de Google Sheets para controlar productos, stock y precios de referencia.</p>
+          <ul class="feature-list">
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Crear, editar, buscar y ajustar existencias en un clic.</span>
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Precios estimados, costos, margen y alertas de stock bajo.</span>
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Registro de ventas, rebajas otorgadas e importación CSV.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="inventario.html" class="btn btn-primary btn-lg" style="width:100%;">Abrir Inventario</a>
+      </article>
+
+      <article class="app-card">
+        <div>
+          <div class="app-icon amber">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <path d="M7 12h10"/>
+            </svg>
+          </div>
+          <h2>App 2 · Escáner POS y Etiquetas</h2>
+          <p>Ligada a los mismos productos para crear QR o códigos de barras y descontar stock usando la cámara del teléfono.</p>
+          <ul class="feature-list">
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Cámara trasera para leer QR, Code 128, EAN-13 y UPC.</span>
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Precio editable al vender con botones rápidos de rebaja (-5% a -20%).</span>
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Genera etiquetas imprimibles y descarga PNG en un toque.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="ventas.html" class="btn btn-accent btn-lg" style="width:100%;">Abrir Escáner y Etiquetas</a>
+      </article>
+    </section>
+
+    <section class="card card-pad">
+      <h2 style="margin:0 0 10px; font-size:1.05rem; font-weight:700;">Conexión con tu cuenta de Google Sheets</h2>
+      <ol style="margin:0 0 14px; padding-left:20px; color:var(--ink-muted); font-size:0.9rem; display:grid; gap:6px;">
+        <li>Crea una hoja de cálculo nueva en tu Google Drive (<a href="https://sheets.new" target="_blank" rel="noopener" style="color:var(--primary); font-weight:600; text-decoration:underline;">sheets.new</a>).</li>
+        <li>Ve a <strong>Extensiones → Apps Script</strong> y pega el contenido del archivo <code>backend/Codigo.gs</code>.</li>
+        <li>Pulsa <strong>Implementar → Nueva implementación → Aplicación web</strong> (Ejecutar como <em>Yo</em>, Acceso: <em>Cualquier persona</em>).</li>
+        <li>Pega la URL <code>/exec</code> en el botón de estado de ambas apps y listo: se crearán las pestañas <strong>Productos</strong>, <strong>Ventas</strong> y <strong>Resumen</strong>.</li>
+      </ol>
+      <div style="font-size:0.84rem; color:var(--ink-subtle);">
+        Para probar ambas apps ahora mismo no necesitas configurar nada: ya funcionan sincronizadas en modo demostración local con 6 productos de ejemplo.
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script>
+    const chip = document.getElementById('home-status');
+    const cfg = window.InvApp.getConfig();
+    if (window.InvApp.isRemoteConfigured()) {
+      window.InvApp.updateSyncBadge(chip, 'connected', cfg.sheetName ? `Sheets: ${cfg.sheetName}` : 'Google Sheets');
+    } else {
+      window.InvApp.updateSyncBadge(chip, '', 'Modo local (demo)');
+    }
+  </script>
+</body>
+</html>

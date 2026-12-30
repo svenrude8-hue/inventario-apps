@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Escáner POS y Etiquetas QR/Barras</title>
+  <meta name="description" content="Escanea códigos QR o de barras con la cámara del teléfono para vender, aplicar rebajas y descontar del inventario en Google Sheets." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23B85D19'/%3E%3Cpath d='M9 11V9h2M21 9h2v2M23 21v2h-2M11 23H9v-2M9 16h14' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand" title="Volver al inicio">
+        <div class="brand-mark" style="background:var(--accent);" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <path d="M7 12h10"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span>Escáner POS</span>
+          <span class="brand-sub">App 2 · QR, barras y ventas</span>
+        </div>
+      </a>
+
+      <div class="tabs desktop-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="escaner" role="tab">Escanear y vender</button>
+        <button type="button" class="tab-btn" data-tab="etiquetas" role="tab">Crear QR / Barras</button>
+        <button type="button" class="tab-btn" data-tab="historial" role="tab">Historial</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-sync-status" class="sync-chip" title="Configurar Google Sheets">
+          <span class="dot"></span>
+          <span>Modo local</span>
+        </button>
+        <a href="inventario.html" class="btn btn-secondary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/>
+          </svg>
+          <span class="hide-sm">Inventario</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="mode-banner" class="notice-banner no-print" style="display:none;">
+      <div>
+        <strong>Conectada en modo local:</strong> comparte datos con la app de Inventario en este navegador. Conecta la misma URL de Google Sheets para usarla desde tu teléfono.
+      </div>
+      <button type="button" class="btn btn-accent btn-sm" id="btn-banner-connect">Conectar Sheets</button>
+    </div>
+
+    <!-- TAB 1: ESCANEAR Y VENDER -->
+    <section id="view-escaner">
+      <div class="page-head no-print" style="margin-bottom:16px;">
+        <div>
+          <h1>Punto de venta y escáner</h1>
+          <p>Escanea el código del producto, ajusta el precio final si haces una rebaja y descuenta el stock.</p>
+        </div>
+        <button type="button" id="btn-refresh-pos" class="btn btn-secondary btn-sm">Actualizar stock</button>
+      </div>
+
+      <div class="pos-grid">
+        <!-- Columna izquierda: Escáner + Búsqueda rápida -->
+        <div style="display:grid; gap:16px;">
+          <div class="card card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+              <div>
+                <h2 style="margin:0; font-size:1.02rem; font-weight:700;">Cámara QR / Código de barras</h2>
+                <span style="font-size:0.79rem; color:var(--ink-muted);">Compatible con QR, Code 128, EAN-13 y UPC</span>
+              </div>
+              <button type="button" id="btn-toggle-camera" class="btn btn-primary btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <span id="camera-btn-text">Encender cámara</span>
+              </button>
+            </div>
+
+            <div class="scanner-box">
+              <div id="qr-reader"></div>
+              <div id="scanner-placeholder" class="scanner-placeholder">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.75;">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+                  <rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/>
+                  <rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4"/>
+                </svg>
+                <p>Pulsa <strong>Encender cámara</strong> para escanear con el teléfono.<br/>Si usas PC o lector USB, escribe el código abajo.</p>
+              </div>
+            </div>
+            <div id="scanner-feedback" style="margin-top:8px; font-size:0.82rem; color:var(--ink-muted); min-height:20px;"></div>
+
+            <form id="form-manual-sku" style="display:flex; gap:8px; margin-top:10px;">
+              <input type="text" id="input-manual-sku" class="input mono" placeholder="Ingresar o pistolear código SKU..." autocomplete="off" />
+              <button type="submit" class="btn btn-secondary">Agregar</button>
+            </form>
+          </div>
+
+          <div class="card card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <h2 style="margin:0; font-size:1.02rem; font-weight:700;">Selección rápida del inventario</h2>
+              <span id="pos-prod-count" style="font-size:0.78rem; color:var(--ink-muted);"></span>
+            </div>
+            <div class="search-wrap" style="max-width:none; margin-bottom:10px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input type="search" id="pos-search" class="input" placeholder="Buscar producto por nombre o SKU..." />
+            </div>
+            <div id="quick-products-list" class="quick-products"></div>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Carrito con precios editables / rebajas -->
+        <div class="card card-pad" style="position:sticky; top:calc(var(--header-h) + 16px);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div>
+              <h2 style="margin:0; font-size:1.08rem; font-weight:800;">Venta actual</h2>
+              <span style="font-size:0.78rem; color:var(--ink-muted);">El precio estimado no es definitivo: edítalo para aplicar rebajas.</span>
+            </div>
+            <button type="button" id="btn-clear-cart" class="btn btn-ghost btn-sm" style="color:var(--danger); display:none;">Vaciar</button>
+          </div>
+
+          <div id="cart-items-container"></div>
+
+          <div id="cart-empty" class="empty-state" style="padding:28px 10px;">
+            <p style="margin:0;">Escanea un código o toca un producto para iniciar la venta.</p>
+          </div>
+
+          <div id="cart-checkout-area" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+            <div class="form-grid" style="margin-bottom:12px;">
+              <div class="form-field">
+                <label for="sale-payment">Método de pago</label>
+                <select id="sale-payment" class="select">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Nequi">Nequi</option>
+                  <option value="Daviplata">Daviplata</option>
+                  <option value="Transferencia">Transferencia</option>
+                  <option value="Tarjeta">Tarjeta</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="sale-note">Nota (opcional)</label>
+                <input type="text" id="sale-note" class="input" placeholder="Ej. Rebaja cliente frecuente" />
+              </div>
+            </div>
+
+            <div class="cart-summary-line">
+              <span style="color:var(--ink-muted);">Total precio estimado</span>
+              <span id="summary-estimated" class="tabular">$0</span>
+            </div>
+            <div class="cart-summary-line" id="summary-rebaja-row" style="color:var(--accent); font-weight:600; display:none;">
+              <span>Rebaja aplicada</span>
+              <span id="summary-rebaja" class="tabular">-$0</span>
+            </div>
+            <div class="cart-summary-total">
+              <span>Total a cobrar</span>
+              <span id="summary-final" class="tabular" style="color:var(--primary);">$0</span>
+            </div>
+
+            <button type="button" id="btn-confirm-sale" class="btn btn-primary btn-lg" style="width:100%; margin-top:14px;">
+              Confirmar venta y descontar stock
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GENERAR QR Y CÓDIGOS DE BARRAS -->
+    <section id="view-etiquetas" style="display:none;">
+      <div class="page-head no-print" style="margin-bottom:16px;">
+        <div>
+          <h1>Generador de QR y códigos de barras</h1>
+          <p>Crea e imprime etiquetas listas para pegar en tus productos y escanearlas al vender.</p>
+        </div>
+        <button type="button" id="btn-print-labels" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          Imprimir etiquetas
+        </button>
+      </div>
+
+      <div class="labels-layout">
+        <aside class="card card-pad labels-sidebar no-print">
+          <div style="display:grid; gap:14px;">
+            <div class="form-field">
+              <label>Tipo de código</label>
+              <div class="tabs" style="width:100%; display:grid; grid-template-columns:1fr 1fr;">
+                <button type="button" class="tab-btn active" id="btn-type-qr" data-code-type="qr" style="justify-content:center;">Código QR</button>
+                <button type="button" class="tab-btn" id="btn-type-barcode" data-code-type="barcode" style="justify-content:center;">Barras 128</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="label-copies">Copias por producto</label>
+              <input type="number" id="label-copies" class="input tabular" min="1" max="24" value="1" />
+            </div>
+
+            <div style="display:grid; gap:8px; font-size:0.87rem;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="opt-show-name" checked />
+                Mostrar nombre del producto
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="opt-show-price" checked />
+                Mostrar precio estimado
+              </label>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <label style="font-size:0.82rem; font-weight:700;">Productos a etiquetar</label>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" id="btn-select-all" class="btn btn-ghost btn-sm" style="padding:3px 7px; font-size:0.75rem;">Todos</button>
+                  <button type="button" id="btn-select-none" class="btn btn-ghost btn-sm" style="padding:3px 7px; font-size:0.75rem;">Ninguno</button>
+                </div>
+              </div>
+              <div id="label-product-checks" style="max-height:290px; overflow-y:auto; display:grid; gap:6px;"></div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="card card-pad">
+          <div id="labels-preview-empty" class="empty-state" style="display:none;">
+            <h3>Selecciona al menos un producto</h3>
+            <p>Marca productos en el panel para generar sus etiquetas QR o de código de barras.</p>
+          </div>
+          <div id="label-grid" class="label-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORIAL -->
+    <section id="view-historial" style="display:none;">
+      <div class="page-head no-print" style="margin-bottom:16px;">
+        <div>
+          <h1>Historial de ventas</h1>
+          <p>Detalle de productos descontados, precios cobrados y rebajas aplicadas.</p>
+        </div>
+        <button type="button" id="btn-refresh-history" class="btn btn-secondary btn-sm">Sincronizar</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Producto</th>
+                <th class="num">Cant.</th>
+                <th class="num">Estimado</th>
+                <th class="num">Cobrado</th>
+                <th class="num">Rebaja</th>
+                <th>Pago</th>
+                <th class="num">Anular</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+        <div id="history-empty" class="empty-state" style="display:none;">
+          <h3>Todavía no hay ventas</h3>
+          <p>Registra tu primera venta desde la pestaña Escanear y vender.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navegación inferior para teléfonos -->
+  <nav class="mobile-nav no-print" aria-label="Navegación principal">
+    <div class="mobile-nav-inner">
+      <button type="button" class="mobile-nav-btn active" data-tab="escaner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+          <path d="M7 12h10"/>
+        </svg>
+        <span>Escanear</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-tab="etiquetas">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/>
+        </svg>
+        <span>QR / Barras</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-tab="historial">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+        </svg>
+        <span>Historial</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Comprobante de Venta -->
+  <div id="modal-receipt" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <h2>Venta registrada</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modal-receipt" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="receipt-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary" data-close="modal-receipt" style="width:100%;">Listo, siguiente venta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Conectar Google Sheets -->
+  <div id="modal-config" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Vincular con Google Sheets</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modal-config" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="cfg-script-url">URL de la aplicación web (la misma de Inventario)</label>
+            <input type="url" id="cfg-script-url" class="input mono" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="form-field">
+            <label for="cfg-api-key">Clave API opcional</label>
+            <input type="password" id="cfg-api-key" class="input" placeholder="Si configuraste CLAVE_API" />
+          </div>
+          <div class="form-field">
+            <label for="cfg-currency">Moneda</label>
+            <select id="cfg-currency" class="select">
+              <option value="COP">COP ($)</option>
+              <option value="USD">USD ($)</option>
+              <option value="MXN">MXN ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="CLP">CLP ($)</option>
+              <option value="PEN">PEN (S/)</option>
+              <option value="ARS">ARS ($)</option>
+            </select>
+          </div>
+        </div>
+        <div id="cfg-test-result" style="display:none; margin-top:14px;" class="notice-banner"></div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button type="button" id="btn-disconnect-sheets" class="btn btn-danger btn-sm">Modo local</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" data-close="modal-config">Cerrar</button>
+          <button type="button" id="btn-save-config" class="btn btn-primary">Probar y guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Librerías ligeras para escáner de cámara, códigos QR y códigos de barras Code 128 -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ventas.js"></script>
+</body>
+</html>
